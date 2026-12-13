@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Hex Farbovač Textu</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e2f;
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: #2b2b40;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 600px;
+        }
+        h1 {
+            text-align: center;
+            color: #4ecca3;
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+        }
+        .section {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #a0a0c0;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #3f3f5f;
+            border-radius: 6px;
+            background-color: #1a1a26;
+            color: white;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: #4ecca3;
+        }
+        .color-pickers {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        .color-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        input[type="color"] {
+            appearance: none;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            background: none;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: 2px solid #ffffff;
+            border-radius: 50%;
+        }
+        .preview-box {
+            background-color: #12121a;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            min-height: 40px;
+            letter-spacing: 1px;
+            border: 1px solid #3f3f5f;
+            margin-bottom: 15px;
+        }
+        textarea {
+            width: 100%;
+            height: 90px;
+            padding: 12px;
+            border: 2px solid #3f3f5f;
+            border-radius: 6px;
+            background-color: #1a1a26;
+            color: #4ecca3;
+            font-family: monospace;
+            font-size: 14px;
+            box-sizing: border-box;
+            resize: none;
+        }
+        button {
+            background-color: #4ecca3;
+            color: #1e1e2f;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #3db892;
+        }
+        .copied-msg {
+            text-align: center;
+            color: #4ecca3;
+            font-size: 14px;
+            margin-top: 5px;
+            height: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Minecraft Hex Farbovač</h1>
+
+    <div class="section">
+        <label for="textInput">Zadaj text:</label>
+        <input type="text" id="textInput" placeholder="Napíš niečo..." value="Ahoj Minecraft!">
+    </div>
+
+    <div class="section">
+        <label>Vyber farby pre prechod (Gradient):</label>
+        <div class="color-pickers">
+            <div class="color-group">
+                <span>Začiatok</span>
+                <input type="color" id="color1" value="#ff0000">
+            </div>
+            <div class="color-group">
+                <span>Koniec</span>
+                <input type="color" id="color2" value="#0000ff">
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <label>Živý náhľad:</label>
+        <div id="preview" class="preview-box">Ahoj Minecraft!</div>
+    </div>
+
+    <div class="section">
+        <label for="outputCode">Minecraft kód (výstup):</label>
+        <textarea id="outputCode" readonly></textarea>
+        <button onclick="copyCode()">Kopírovať kód</button>
+        <div id="copiedMsg" class="copied-msg">Skopírované do schránky!</div>
+    </div>
+</div>
+
+<script>
+    const textInput = document.getElementById('textInput');
+    const color1 = document.getElementById('color1');
+    const color2 = document.getElementById('color2');
+    const preview = document.getElementById('preview');
+    const outputCode = document.getElementById('outputCode');
+    const copiedMsg = document.getElementById('copiedMsg');
+
+    function hexToRgb(hex) {
+        let bigint = parseInt(hex.slice(1), 16);
+        return {
+            r: (bigint >> 16) & 255,
+            g: (bigint >> 8) & 255,
+            b: bigint & 255
+        };
+    }
+
+    function rgbToHex(r, g, b) {
+        return "#" + [r, g, b].map(x => {
+            const hex = x.toString(16);
+            return hex.length === 1 ? "0" + hex : hex;
+        }).join('');
+    }
+
+    function updateText() {
+        const text = textInput.value;
+        const c1 = hexToRgb(color1.value);
+        const c2 = hexToRgb(color2.value);
+        const length = text.length;
+
+        if (length === 0) {
+            preview.innerHTML = '';
+            outputCode.value = '';
+            return;
+        }
+
+        let previewHTML = '';
+        let minecraftString = '';
+
+        for (let i = 0; i < length; i++) {
+            let r, g, b;
+            if (length === 1) {
+                r = c1.r; g = c1.g; b = c1.b;
+            } else {
+                let ratio = i / (length - 1);
+                r = Math.round(c1.r + ratio * (c2.r - c1.r));
+                g = Math.round(c1.g + ratio * (c2.g - c1.g));
+                b = Math.round(c1.b + ratio * (c2.b - c1.b));
+            }
+
+            let hex = rgbToHex(r, g, b);
+            let char = text[i] === ' ' ? '&nbsp;' : text[i];
+            
+            previewHTML += `<span style="color: ${hex}">${char}</span>`;
+            
+            // Štandardný formát pre Minecraft hex kódy (napr. &x&r&r&g&g&b&b)
+            let mcHex = hex.replace('#', '').split('');
+            let formattedHex = '&x';
+            mcHex.forEach(c => formattedHex += '&' + c);
+            minecraftString += formattedHex + text[i];
+        }
+
+        preview.innerHTML = previewHTML;
+        outputCode.value = minecraftString;
+    }
+
+    textInput.addEventListener('input', updateText);
+    color1.addEventListener('input', updateText);
+    color2.addEventListener('input', updateText);
+
+    function copyCode() {
+        outputCode.select();
+        document.execCommand('copy');
+        copiedMsg.style.opacity = '1';
+        setTimeout(() => {
+            copiedMsg.style.opacity = '0';
+        }, 2000);
+    }
+
+    // Inicializácia pri štarte
+    updateText();
+</script>
+
+</body>
+</html>
